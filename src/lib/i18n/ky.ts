@@ -80,6 +80,8 @@ export const ky: typeof ru = {
     continuePay: "Төлөмдү улантуу",
     retry: "Кайра аракет кылуу",
     freeCode: "Акысыз катышуу коду барбы?",
+    freeCodeInvalid: "Мындай код жок. Жазылышын текшериңиз",
+    freeCodeUsedUp: "Бул код колдонулуп бүткөн",
     apply: "Колдонуу",
     saleClosed: "Катышууга төлөм жабылды",
     countdown: "Тестке чейин",

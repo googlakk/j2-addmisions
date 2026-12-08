@@ -11,6 +11,7 @@ export function ActionForm({
   submit,
   locale,
   confirmText,
+  readOnly = false,
 }: {
   action: (s: ActionState, f: FormData) => Promise<ActionState>;
   children: ReactNode;
@@ -18,6 +19,8 @@ export function ActionForm({
   submit: string;
   locale: string;
   confirmText?: string;
+  /** Hide the submit button (view-only form). */
+  readOnly?: boolean;
 }) {
   const [state, run, pending] = useActionState(action, {});
   return (
@@ -30,6 +33,7 @@ export function ActionForm({
     >
       <input type="hidden" name="locale" value={locale} />
       {children}
+      {!readOnly && (
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={pending} className="min-h-11 rounded-full bg-blue px-5 font-semibold text-white disabled:opacity-50">
           {submit}
@@ -37,6 +41,7 @@ export function ActionForm({
         {state.ok && <span className="text-sm font-semibold text-ok" role="status">{state.ok}</span>}
         {state.error && <span className="text-sm font-semibold text-bad" role="alert">{state.error}</span>}
       </div>
+      )}
     </form>
   );
 }

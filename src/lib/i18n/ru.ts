@@ -77,6 +77,8 @@ export const ru = {
     continuePay: "Продолжить оплату",
     retry: "Попробовать снова",
     freeCode: "Есть код бесплатного участия?",
+    freeCodeInvalid: "Такого кода нет. Проверьте написание",
+    freeCodeUsedUp: "Этот код уже использован",
     apply: "Применить",
     saleClosed: "Продажа участия закрыта",
     countdown: "До теста",

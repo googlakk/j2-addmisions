@@ -36,7 +36,7 @@ export default async function Cabinet({ params }: PageProps<"/[locale]/cabinet">
   });
   const status = pay.paid ? "paid" : (pay.latest?.status ?? "none");
   const tone = status === "paid" ? "ok" : status === "failed" || status === "expired" ? "orange" : "blue";
-  const errors = { ...t.test.startError, already_paid: c.status.paid, sale_closed: c.saleClosed, profile_incomplete: c.profileIncomplete, invalid: "—", used_up: "—" };
+  const errors = { ...t.test.startError, already_paid: c.status.paid, sale_closed: c.saleClosed, profile_incomplete: c.profileIncomplete, invalid: c.freeCodeInvalid, used_up: c.freeCodeUsedUp };
   const firstName = user.fullName?.split(" ")[1] ?? user.fullName ?? "";
 
   return (
