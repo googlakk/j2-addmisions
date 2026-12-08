@@ -16,7 +16,4 @@ export function getDict(locale: string): Dict {
   return dicts[isLocale(locale) ? locale : defaultLocale];
 }
 
-/** Replaces {name} placeholders. */
-export function fmt(s: string, vars: Record<string, string | number>) {
-  return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
-}
+export { fmt } from "./fmt";

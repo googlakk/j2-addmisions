@@ -68,3 +68,27 @@ describe("normalizeKgPhone", () => {
     expect(normalizeKgPhone("+7 700 123 4567")).toBeNull();
   });
 });
+
+import { parseCsv, csvRowToInput, questionInput, CSV_COLUMNS, CSV_EXAMPLE, toCsv } from "@/lib/admin/questions";
+
+describe("question import", () => {
+  it("round-trips the CSV template and validates every row", () => {
+    const csv = toCsv([[...CSV_COLUMNS], ...CSV_EXAMPLE]);
+    const [header, ...rows] = parseCsv(csv);
+    expect(header).toEqual([...CSV_COLUMNS]);
+    const parsed = rows.map((r) => questionInput.safeParse(csvRowToInput(header, r)));
+    expect(parsed.every((p) => p.success)).toBe(true);
+    const first = parsed[0].success ? parsed[0].data : null;
+    expect(first?.answer).toEqual({ kind: "choice", correct: ["a"] });
+    expect(first?.options).toHaveLength(3);
+  });
+
+  it("handles semicolons, quotes and line breaks from Excel", () => {
+    expect(parseCsv('a;b\n"x; ""y""\nz";2\n')).toEqual([["a", "b"], ['x; "y"\nz', "2"]]);
+  });
+
+  it("rejects a choice question without both languages or a correct option", () => {
+    const bad = questionInput.safeParse({ type: "single", pool: "main", subject: "m", topic: "t", difficulty: 1, points: 1, stemKy: "x", stemRu: "", options: [], accepted: "" });
+    expect(bad.success).toBe(false);
+  });
+});
