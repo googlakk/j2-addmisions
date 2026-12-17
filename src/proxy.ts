@@ -1,25 +1,43 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, UTM_COOKIE } from "@/lib/cookies";
 
-const LOCALES = ["ky", "ru"];
+/** Public GPI site languages. */
+const SITE_LOCALES = ["en", "ru", "ky"];
+/** Sections of the participant platform, which has no English yet. */
+const PLATFORM = ["login", "cabinet", "profile", "test", "admin", "second-round", "admission-2027"];
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "promo"];
 
-
+/** First supported language in the browser's Accept-Language list, English if none. */
+function fromBrowser(header: string | null): string {
+  for (const part of (header ?? "").split(",")) {
+    const tag = part.split(";")[0].trim().toLowerCase().slice(0, 2);
+    if (tag === "ky" || tag === "kg") return "ky";
+    if (tag === "ru") return "ru";
+    if (tag === "en") return "en";
+  }
+  return "en";
+}
 
 /**
- * 1. Sends paths without a language prefix to /ky or /ru.
- * 2. Remembers the ad source (UTM tags and blogger promo code) from the first visit.
+ * 1. Sends paths without a language prefix to /en, /ru or /ky (saved choice, then browser language).
+ * 2. Sends English links into the platform to its Russian version.
+ * 3. Remembers the ad source (UTM tags and blogger promo code) from the first visit.
  */
 export function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
-  const first = pathname.split("/")[1];
+  const [, first, second] = pathname.split("/");
 
   let res: NextResponse;
-  if (!LOCALES.includes(first)) {
+  if (!SITE_LOCALES.includes(first)) {
     const preferred = req.cookies.get(LOCALE_COOKIE)?.value;
-    const locale = preferred && LOCALES.includes(preferred) ? preferred : "ky";
+    let locale = preferred && SITE_LOCALES.includes(preferred) ? preferred : fromBrowser(req.headers.get("accept-language"));
+    if (locale === "en" && PLATFORM.includes(first)) locale = "ru";
     const url = req.nextUrl.clone();
     url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
+    res = NextResponse.redirect(url);
+  } else if (first === "en" && PLATFORM.includes(second)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/ru${pathname.slice(3)}`;
     res = NextResponse.redirect(url);
   } else {
     res = NextResponse.next();

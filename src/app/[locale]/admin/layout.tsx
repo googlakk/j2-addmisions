@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { canView, NAV, ROLE_LABEL } from "@/lib/admin/access";
 import { logout } from "@/lib/actions/auth";
 
-export const metadata = { title: "J2 · Админка", robots: { index: false } };
+export const metadata = { title: "Админка", robots: { index: false } };
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/[locale]/admin">) {
   const { locale } = await params;
@@ -16,7 +16,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
     <div className="flex min-h-dvh flex-wrap bg-[#f6f7fb]">
       <aside className="w-full border-b border-line bg-ink text-white md:w-60 md:border-b-0">
         <div className="flex items-center justify-between px-5 py-5">
-          <Link href={`/${locale}/admin`} className="text-2xl font-extrabold tracking-[-0.04em]">J2<span className="text-orange">·</span>admin</Link>
+          <Link href={`/${locale}/admin`} className="text-2xl font-extrabold tracking-[-0.04em]">GPI<span className="text-orange">·</span>admin</Link>
         </div>
         <nav className="flex flex-wrap gap-1 px-3 pb-3 md:flex-col">
           {items.map((n) => (

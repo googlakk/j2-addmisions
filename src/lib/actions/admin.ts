@@ -128,3 +128,31 @@ export async function setStaffRole(_: ActionState, form: FormData): Promise<Acti
 export async function goSearch(form: FormData) {
   redirect(`/${loc(form)}/admin/participants?q=${encodeURIComponent(str(form, "q"))}`);
 }
+
+const LEAD_STATUSES = ["new", "in_progress", "done", "spam"] as const;
+
+/** Support: move a site request through new → in progress → done (or spam), with an internal note. */
+export async function updateLead(_: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await guard(loc(form), "leads", "edit");
+  const id = str(form, "id");
+  const status = str(form, "status") as (typeof LEAD_STATUSES)[number];
+  if (!LEAD_STATUSES.includes(status)) return { error: "Неверный статус" };
+  const note = str(form, "note").slice(0, 2000) || null;
+  const [row] = await db.update(schema.leads).set({ status, note, updatedAt: new Date() }).where(eq(schema.leads.id, id)).returning({ id: schema.leads.id });
+  if (!row) return { error: "Заявка не найдена" };
+  await audit("lead.update", { actorId: actor.id, entity: "lead", entityId: id, meta: { status } });
+  revalidatePath(`/${loc(form)}/admin/leads`);
+  return { ok: "Сохранено" };
+}
+
+/** Admin: public contacts shown on the GPI site. */
+export async function saveSiteContacts(_: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await guard(loc(form), "settings", "edit");
+  const value = { whatsapp: str(form, "whatsapp").slice(0, 40), email: str(form, "email").slice(0, 160), instagram: str(form, "instagram").slice(0, 200) };
+  if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) return { error: "Проверьте email" };
+  await setSetting("site_contacts", value);
+  await audit("settings.site_contacts", { actorId: actor.id, meta: value });
+  revalidatePath(`/${loc(form)}/admin/settings`);
+  for (const l of ["en", "ru", "ky"]) revalidatePath(`/${l}`);
+  return { ok: "Сохранено" };
+}

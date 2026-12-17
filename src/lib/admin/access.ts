@@ -8,6 +8,7 @@ export const ACCESS = {
   questions: { view: ["admin", "methodist"], edit: ["admin", "methodist"] },
   tests: { view: ["admin", "methodist"], edit: ["admin", "methodist"] },
   publish: { view: ["admin"], edit: ["admin"] },
+  leads: { view: ["admin", "support", "management"], edit: ["admin", "support"] },
   flags: { view: ["admin", "management"], edit: [] },
   settings: { view: ["admin"], edit: ["admin"] },
   audit: { view: ["admin"], edit: [] },
@@ -19,6 +20,7 @@ export const canEdit = (role: Role, area: Area) => (ACCESS[area].edit as readonl
 
 export const NAV: { area: Area; href: string; label: string }[] = [
   { area: "dashboard", href: "", label: "Дашборд" },
+  { area: "leads", href: "/leads", label: "Заявки с сайта" },
   { area: "participants", href: "/participants", label: "Участники" },
   { area: "payments", href: "/payments", label: "Оплаты" },
   { area: "questions", href: "/questions", label: "Банк вопросов" },

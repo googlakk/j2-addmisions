@@ -7,7 +7,11 @@ export const DEFAULTS = {
   sale_closes_at: "2027-02-19T23:59:00+06:00",
   test_date: "2027-02-21",
   second_round_days: ["2027-03-06", "2027-03-07"],
+  /** Public GPI contacts shown on the site. Empty = not shown yet. */
+  site_contacts: { whatsapp: "", email: "", instagram: "" } as SiteContacts,
 } as const;
+
+export type SiteContacts = { whatsapp: string; email: string; instagram: string };
 
 export type SettingKey = keyof typeof DEFAULTS;
 

@@ -11,6 +11,9 @@ const schema = z.object({
   SMS_PROVIDER: z.string().default("console"),
   /** Price in som */
   PARTICIPATION_PRICE: z.coerce.number().int().default(1000),
+  /** Optional: new site requests are posted to this Telegram chat by this bot. */
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_CHAT_ID: z.string().optional(),
   NODE_ENV: z.string().default("development"),
 });
 

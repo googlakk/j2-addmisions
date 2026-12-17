@@ -306,3 +306,28 @@ export const settings = pgTable("settings", {
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const leadKindEnum = pgEnum("lead_kind", ["student", "partner"]);
+export const leadStatusEnum = pgEnum("lead_status", ["new", "in_progress", "done", "spam"]);
+
+/** Requests from the public GPI site: consultations (students, parents) and partnerships (institutions). */
+export const leads = pgTable(
+  "leads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: leadKindEnum("kind").notNull(),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+    organisation: text("organisation"),
+    message: text("message"),
+    /** Site language the request was sent from: en | ru | ky. */
+    locale: text("locale").notNull(),
+    utm: jsonb("utm"),
+    status: leadStatusEnum("status").notNull().default("new"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("leads_created_idx").on(t.createdAt), index("leads_status_idx").on(t.status, t.kind)],
+);

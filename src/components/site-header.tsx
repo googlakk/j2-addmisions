@@ -10,13 +10,13 @@ export async function SiteHeader({ locale, dark = false }: { locale: string; dar
   return (
     <header className={`relative z-10 ${dark ? "text-white" : "text-ink"}`}>
       <nav className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-4 px-4 py-5 sm:px-8">
-        <Link href={`/${locale}`} className="text-[28px] font-extrabold tracking-[-0.04em]">
+        <Link href={`/${locale}/admission-2027`} className="text-[28px] font-extrabold tracking-[-0.04em]">
           J2
         </Link>
         <div className={`hidden flex-1 gap-7 text-[15px] font-medium md:flex ${dark ? "text-white/85" : "text-muted"}`}>
-          <Link href={`/${locale}#how`}>{t.nav.how}</Link>
+          <Link href={`/${locale}/admission-2027#how`}>{t.nav.how}</Link>
           <Link href={`/${locale}/second-round`}>{t.nav.second}</Link>
-          <Link href={`/${locale}#faq`}>{t.nav.faq}</Link>
+          <Link href={`/${locale}/admission-2027#faq`}>{t.nav.faq}</Link>
         </div>
         <div className="ml-auto flex items-center gap-3">
           <LangSwitch dark={dark} />

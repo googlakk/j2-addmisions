@@ -1,81 +1,360 @@
-import Link from "next/link";
-import { getDict } from "@/lib/i18n";
-import { SiteHeader } from "@/components/site-header";
-import { buttonClass } from "@/components/ui";
-import { Countdown } from "@/components/countdown";
+import type { Metadata } from "next";
+import "@/site/gpi.css";
+import { siteDict } from "@/site/content";
+import { isSiteLocale, siteLocales, type SiteLocale } from "@/lib/i18n";
+import { getSetting } from "@/lib/settings";
+import { mailLink, whatsappLink, instagramLink } from "@/site/contacts";
+import { GpiNav } from "@/components/gpi/nav";
+import { ChevronPattern, Chevron, GpiMark } from "@/components/gpi/logo";
+import { RequestForm } from "@/components/gpi/request-form";
 
-const TEST_START = "2027-02-21T09:00:00+06:00";
+/** Rebuilt in the background at most every 5 minutes; saving contacts in the admin refreshes it at once. */
+export const revalidate = 300;
 
-export default async function Landing({ params }: PageProps<"/[locale]">) {
-  const { locale } = await params;
-  const t = getDict(locale);
+const pick = (l: string): SiteLocale => (isSiteLocale(l) ? l : "en");
+
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const locale = pick((await params).locale);
+  const t = siteDict[locale];
+  return {
+    title: { absolute: `GPI · Global Pathway Institute — ${t.h1}` },
+    description: t.lead,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(siteLocales.map((l) => [l === "ky" ? "ky-KG" : l, `/${l}`])),
+    },
+    openGraph: { title: `GPI — ${t.h1}`, description: t.lead, siteName: "Global Pathway Institute", locale, type: "website" },
+  };
+}
+
+const ArrowUpRight = () => (
+  <svg className="arr" viewBox="0 0 14 14" aria-hidden>
+    <path d="M1 13 13 1M4 1h9v9" stroke="currentColor" strokeWidth="2" fill="none" />
+  </svg>
+);
+
+const CHIPS = [
+  { style: { left: "2%", top: "8%" }, delay: "0s" },
+  { style: { right: 0, top: "2%" }, delay: "-2s" },
+  { style: { left: 0, top: "40%" }, delay: "-4s" },
+  { style: { right: "4%", bottom: "14%" }, delay: "-1s" },
+];
+
+export default async function Home({ params }: PageProps<"/[locale]">) {
+  const locale = pick((await params).locale);
+  const t = siteDict[locale];
+  const contacts = await getSetting("site_contacts").catch(() => ({ whatsapp: "", email: "", instagram: "" }));
+  const wa = whatsappLink(contacts.whatsapp);
+  const mail = mailLink(contacts.email);
+  const ig = instagramLink(contacts.instagram);
+
   return (
-    <main className="flex-1">
-      <section className="relative overflow-hidden bg-blue text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-[55%] h-[720px] w-[720px] -translate-x-1/2 rounded-full"
-          style={{ background: "radial-gradient(circle, rgba(255,106,26,.9) 0%, rgba(255,106,26,.45) 32%, rgba(31,59,255,0) 68%)" }}
-        />
-        <SiteHeader locale={locale} dark />
-        <div className="relative mx-auto grid max-w-[1240px] gap-10 px-4 pb-20 pt-8 sm:px-8 md:grid-cols-[1.2fr_1fr] md:pb-28 md:pt-16">
+    <div className="gpi flex-1">
+      <GpiNav
+        locale={locale}
+        links={[
+          { href: "#programmes", label: t.n1 },
+          { href: "#services", label: t.n2 },
+          { href: "#partners", label: t.n3 },
+          { href: "#about", label: t.n4 },
+          { href: "#contact", label: t.n5 },
+        ]}
+        cta={{ href: "#consultation", label: t.c2 }}
+        labels={{ menu: t.menu, lang: t.lang }}
+      />
+
+      <header className="band grad hero" id="top">
+        <ChevronPattern seed={1} />
+        <div className="w">
           <div>
-            <h1 className="text-[clamp(48px,8vw,96px)] font-extrabold leading-[0.95] tracking-[-0.05em] [text-wrap:balance]">
-              {t.landing.title}
-            </h1>
-            <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-white/90">{t.landing.lead}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={`/${locale}/login`} className={buttonClass("light", "min-h-14 px-8 text-lg")}>
-                {t.landing.cta} →
-              </Link>
-              <Link href={`/${locale}/login?next=/${locale}/cabinet`} className={buttonClass("ghost", "min-h-14 border-white/60 px-7 text-lg text-white hover:border-white hover:text-white")}>
-                {t.landing.practice}
-              </Link>
+            <p className="name">Global Pathway Institute</p>
+            <h1>{t.h1}</h1>
+            <p className="lead">{t.lead}</p>
+            <div className="cta">
+              <a className="btn o" href="#programmes">
+                <span>{t.c1}</span>
+                <ArrowUpRight />
+              </a>
+              <a className="btn l" href="#consultation">
+                {t.c2}
+              </a>
+              <a className="tx" href="#partners">
+                {t.c3}
+              </a>
             </div>
           </div>
-          <div className="self-end rounded-[32px] bg-white p-6 text-ink shadow-[0_40px_80px_-30px_rgba(10,15,44,.6)] md:justify-self-end md:w-[380px]">
-            <div className="text-sm text-muted">{locale === "ru" ? "До онлайн-теста" : "Онлайн-тестке чейин"}</div>
-            <div className="mt-2 text-blue">
-              <Countdown target={TEST_START} serverNow={new Date().toISOString()} labels={{ days: getDict(locale).cabinet.days }} />
-            </div>
-            <div className="mt-5 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
-              <div className="rounded-2xl bg-blue-soft px-2 py-3">21.02</div>
-              <div className="rounded-2xl bg-orange-soft px-2 py-3 text-orange">1000 {t.common.som}</div>
-              <div className="rounded-2xl bg-blue-soft px-2 py-3">KG · RU</div>
-            </div>
+          <div className="art" aria-hidden>
+            <svg viewBox="0 0 500 500">
+              <defs>
+                <linearGradient id="g1" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stopColor="#00F2FF" />
+                  <stop offset="1" stopColor="#9BFBFF" />
+                </linearGradient>
+                <linearGradient id="g2" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stopColor="#fff" stopOpacity=".05" />
+                  <stop offset="1" stopColor="#fff" stopOpacity=".35" />
+                </linearGradient>
+                <linearGradient id="g3" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stopColor="#00F2FF" stopOpacity="0" />
+                  <stop offset="1" stopColor="#00F2FF" />
+                </linearGradient>
+              </defs>
+              <circle cx="250" cy="250" r="230" fill="none" stroke="rgba(255,255,255,.18)" />
+              <circle cx="250" cy="250" r="160" fill="none" stroke="rgba(255,255,255,.12)" />
+              <path d="M20 480 L470 30" stroke="url(#g3)" strokeWidth="2" strokeDasharray="2 8" />
+              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="url(#g2)" transform="translate(-36 -36)" />
+              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="rgba(255,255,255,.16)" transform="translate(-18 -18)" />
+              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="url(#g1)" />
+            </svg>
+            {CHIPS.map((c, i) => (
+              <span key={i} className="chip fl" style={{ ...c.style, animationDelay: c.delay }}>
+                <b />
+                {t.dests[i]}
+              </span>
+            ))}
+            <span className="chip fl" style={{ left: "12%", bottom: "4%", animationDelay: "-3s" }}>
+              <b />
+              {t.bk}
+            </span>
           </div>
         </div>
-      </section>
+      </header>
 
-      <section id="how" className="mx-auto max-w-[1240px] px-4 py-20 sm:px-8 md:py-28">
-        <h2 className="text-[clamp(36px,5vw,64px)] font-extrabold leading-[0.98] tracking-[-0.05em]">
-          {t.landing.stepsTitle}
-          <span className="text-orange">.</span>
-        </h2>
-        <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
-          <div aria-hidden className="absolute left-0 right-0 top-[11px] hidden h-0.5 bg-line md:block" />
-          {t.landing.steps.map((s, i) => (
-            <li key={s.t} className="relative">
-              <div className={`h-6 w-6 rounded-full border-4 border-white ${i === 0 ? "bg-blue ring-2 ring-blue" : i === 1 ? "bg-orange ring-2 ring-orange" : "bg-white ring-2 ring-line"}`} />
-              <div className="mt-6 text-sm font-bold text-orange">{s.when}</div>
-              <div className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">{s.t}</div>
-              <p className="mt-2 text-base leading-relaxed text-muted">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="bg-orange px-4 py-20 text-white sm:px-8">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8">
-          <div>
-            <div className="text-[clamp(56px,10vw,150px)] font-extrabold leading-[0.86] tracking-[-0.06em]">19.02</div>
-            <p className="mt-6 max-w-[460px] text-lg">{t.landing.closes}</p>
+      <main>
+        <section className="band about" id="about">
+          <div className="w">
+            <div>
+              <h2>{t.ab}</h2>
+              <p className="k">{t.ab1}</p>
+              <p>{t.ab2}</p>
+              <span className="partner">{t.abp}</span>
+            </div>
+            <div className="stats">
+              <div className="stat">
+                <strong>350+</strong>
+                <span>{t.s1}</span>
+              </div>
+              <div className="stat">
+                <strong>20+</strong>
+                <span>{t.s2}</span>
+              </div>
+            </div>
           </div>
-          <Link href={`/${locale}/login`} className={buttonClass("primary", "min-h-16 px-10 text-xl")}>
-            {t.landing.cta} →
-          </Link>
+        </section>
+
+        <section className="band mist" id="programmes">
+          <div className="w">
+            <div className="head">
+              <h2>{t.pr}</h2>
+              <p>{t.pri}</p>
+            </div>
+            <div className="cards">
+              {t.progs.map(([title, text]) => (
+                <div className="card" key={title}>
+                  <div className="ic">
+                    <Chevron size={22} color="#00F2FF" />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+            <p className="note">{t.prn}</p>
+          </div>
+        </section>
+
+        <section className="band grad" id="dest">
+          <ChevronPattern seed={2} />
+          <div className="w rel">
+            <h2 style={{ marginBottom: 32 }}>{t.de}</h2>
+            <div className="dest">
+              {t.dests.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="band" id="services">
+          <div className="w">
+            <div className="head">
+              <h2>{t.sv}</h2>
+              <p>{t.svn}</p>
+            </div>
+            <div className="svc">
+              {t.svcs.map(([title, text]) => (
+                <div key={title}>
+                  <Chevron />
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="band mist" id="journey">
+          <div className="w">
+            <h2 style={{ marginBottom: 36 }}>{t.jo}</h2>
+            <div className="steps">
+              {t.steps.map((s, i) => (
+                <div key={s}>
+                  <i style={{ width: `${(i + 1) * 20}%` }} />
+                  <b>{s}</b>
+                </div>
+              ))}
+            </div>
+            <p className="jt">{t.jot}</p>
+          </div>
+        </section>
+
+        <section className="band" id="students">
+          <div className="w split">
+            <div className="box s">
+              <h2>{t.sp}</h2>
+              <p style={{ fontSize: 18 }}>{t.spt}</p>
+              <a className="btn" href="#consultation">
+                {t.c2}
+              </a>
+            </div>
+            <div className="box v">
+              <h2>{t.vi}</h2>
+              <p>{t.vit}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="band grad" id="partners">
+          <ChevronPattern seed={3} />
+          <div className="w rel">
+            <div className="head">
+              <div>
+                <h2>{t.pa}</h2>
+                <p className="sub">{t.pas}</p>
+              </div>
+              <p>{t.pat}</p>
+            </div>
+            <div className="pl">
+              {t.pl.map(([title, text]) => (
+                <div key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+            <div className="bp">
+              <div>
+                <h2 style={{ fontSize: "clamp(28px,3.6vw,40px)" }}>{t.c3}</h2>
+                <p>{t.bpt}</p>
+              </div>
+              <a className="btn o" href="#partnership">
+                {t.c3}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="band mist req" id="request">
+          <span id="consultation" />
+          <span id="partnership" />
+          <div className="w">
+            <div className="intro">
+              <h2>{t.fo}</h2>
+              <p>{t.fot}</p>
+              {(wa || mail || ig) && (
+                <div className="ways">
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noopener">
+                      <Chevron size={22} />
+                      <span>
+                        <small>WhatsApp</small>
+                        {contacts.whatsapp}
+                      </span>
+                    </a>
+                  )}
+                  {mail && (
+                    <a href={mail}>
+                      <Chevron size={22} />
+                      <span>
+                        <small>Email</small>
+                        {contacts.email}
+                      </span>
+                    </a>
+                  )}
+                  {ig && (
+                    <a href={ig} target="_blank" rel="noopener">
+                      <Chevron size={22} />
+                      <span>
+                        <small>Instagram</small>
+                        {contacts.instagram}
+                      </span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+            <RequestForm locale={locale} t={t} contacts={contacts} />
+          </div>
+        </section>
+      </main>
+
+      <footer className="band foot" id="contact">
+        <div className="w">
+          <div>
+            <h2 style={{ marginBottom: 28 }}>{t.co}</h2>
+            <div className="lockup">
+              <GpiMark />
+              <span>
+                Global
+                <br />
+                Pathway
+                <br />
+                Institute
+              </span>
+            </div>
+            <address>
+              <b>Global Pathway Institute</b>
+              <br />
+              {t.addr}
+              <br />
+              gpi.edu.kg
+              {wa && (
+                <>
+                  <br />
+                  WhatsApp:{" "}
+                  <a href={wa} target="_blank" rel="noopener">
+                    {contacts.whatsapp}
+                  </a>
+                </>
+              )}
+              {mail && (
+                <>
+                  <br />
+                  <a href={mail}>{contacts.email}</a>
+                </>
+              )}
+              {ig && (
+                <>
+                  <br />
+                  Instagram:{" "}
+                  <a href={ig} target="_blank" rel="noopener">
+                    {contacts.instagram}
+                  </a>
+                </>
+              )}
+            </address>
+          </div>
+          <div className="cta" style={{ justifyContent: "flex-end" }}>
+            <a className="btn o" href="#consultation">
+              {t.c4}
+            </a>
+            <a className="btn l" href="#partnership">
+              {t.c3}
+            </a>
+          </div>
+          <p className="legal">© {new Date().getFullYear()} Global Pathway Institute</p>
         </div>
-      </section>
-    </main>
+      </footer>
+    </div>
   );
 }
