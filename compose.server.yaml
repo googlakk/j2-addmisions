@@ -1,0 +1,78 @@
+# GPI on the shared server (rootless Docker). Usage, from ~/projects/gpi/app:
+#   docker compose -p gpi -f compose.server.yaml up -d --build
+# Secrets come from .env next to this file (chmod 600, never in git). See DEPLOY.md.
+name: gpi
+
+services:
+  app:
+    build: .
+    image: gpi-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://gpi:${POSTGRES_PASSWORD}@db:5432/gpi
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "0.0.0.0:${APP_PORT:?set APP_PORT in .env}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gpi
+      POSTGRES_USER: gpi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gpi -d gpi"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis-data:/data
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Calls the app's minute tick: closes overdue test attempts and expires unpaid payments.
+  cron:
+    image: alpine:3.20
+    restart: unless-stopped
+    env_file: .env
+    command:
+      - sh
+      - -c
+      - 'while true; do wget -qO- --header "Authorization: Bearer $$CRON_SECRET" --post-data "" http://app:3000/api/cron/tick >/dev/null 2>&1; sleep 60; done'
+    depends_on:
+      app: { condition: service_healthy }
+    mem_limit: 32m
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep sh >/dev/null"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  db-data:
+  redis-data:

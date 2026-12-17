@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 /* J2 brand: white, blue, orange. Final visual direction is pending the brand brief. */
+/* Families from fonts.css; the variables keep the old next/font names. */
+:root {
+  --font-onest: "Onest";
+  --font-montserrat: "Montserrat";
+}
+
 @theme {
   --color-blue: #1f3bff;
   --color-blue-deep: #1529c9;

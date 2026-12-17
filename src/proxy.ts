@@ -5,6 +5,8 @@ import { LOCALE_COOKIE, UTM_COOKIE } from "@/lib/cookies";
 const SITE_LOCALES = ["en", "ru", "ky"];
 /** Sections of the participant platform, which has no English yet. */
 const PLATFORM = ["login", "cabinet", "profile", "test", "admin", "second-round", "admission-2027"];
+/** Participant-only sections, closed while PLATFORM_PUBLIC=false. */
+const PARTICIPANT = ["cabinet", "profile", "test", "second-round", "admission-2027"];
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "promo"];
 
 /** First supported language in the browser's Accept-Language list, English if none. */
@@ -26,6 +28,15 @@ function fromBrowser(header: string | null): string {
 export function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const [, first, second] = pathname.split("/");
+
+  if (process.env.PLATFORM_PUBLIC === "false" && (first === "mock-pay" || PARTICIPANT.includes(second))) {
+    const url = req.nextUrl.clone();
+    url.pathname = SITE_LOCALES.includes(first) ? `/${first}` : "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (first === "mock-pay") return NextResponse.next();
 
   let res: NextResponse;
   if (!SITE_LOCALES.includes(first)) {
@@ -56,5 +67,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|mock-pay|favicon.ico|.*\\.(?:png|jpg|svg|webp|ico|txt)$).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|svg|webp|ico|txt|woff2)$).*)"],
 };

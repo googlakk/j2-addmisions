@@ -14,8 +14,14 @@ const schema = z.object({
   /** Optional: new site requests are posted to this Telegram chat by this bot. */
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_CHAT_ID: z.string().optional(),
+  /**
+   * "false" closes the participant platform (cabinet, profile, test, second round, J2 landing,
+   * mock checkout) until real SMS and payments are connected. Login and admin stay open for staff.
+   */
+  PLATFORM_PUBLIC: z.string().default("true"),
   NODE_ENV: z.string().default("development"),
 });
 
 export const env = schema.parse(process.env);
 export const isProd = env.NODE_ENV === "production";
+export const platformPublic = env.PLATFORM_PUBLIC !== "false";
