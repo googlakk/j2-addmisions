@@ -20,7 +20,7 @@ COPY --from=build --chown=app:app /app/node_modules ./node_modules
 COPY --from=build --chown=app:app /app/.next ./.next
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/drizzle ./drizzle
-COPY --from=build --chown=app:app /app/scripts/migrate.mjs ./scripts/migrate.mjs
+COPY --from=build --chown=app:app /app/scripts/migrate.mjs /app/scripts/create-admin.mjs ./scripts/
 COPY --from=build --chown=app:app /app/next.config.ts ./
 USER app
 EXPOSE 3000
