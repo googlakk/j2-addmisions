@@ -8,8 +8,8 @@ import { GpiNav } from "@/components/gpi/nav";
 import { ChevronPattern, Chevron, GpiMark } from "@/components/gpi/logo";
 import { RequestForm } from "@/components/gpi/request-form";
 
-/** Rebuilt in the background at most every 5 minutes; saving contacts in the admin refreshes it at once. */
-export const revalidate = 300;
+/** Rendered per request: contacts come from the database, which is not reachable while the image builds. */
+export const dynamic = "force-dynamic";
 
 const pick = (l: string): SiteLocale => (isSiteLocale(l) ? l : "en");
 
