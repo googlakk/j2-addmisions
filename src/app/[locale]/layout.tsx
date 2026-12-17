@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import "../fonts.css";
 import "../globals.css";
 import { isSiteLocale, siteLocales } from "@/lib/i18n";
+import { SITE_URL } from "@/site/seo";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "GPI · Global Pathway Institute", template: "%s · GPI" },
+  description: "Your Future. Beyond Borders.",
+  applicationName: "GPI",
+  appleWebApp: { title: "GPI" },
+  formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0010f5" };
 

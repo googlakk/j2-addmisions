@@ -4,6 +4,7 @@ import { siteDict } from "@/site/content";
 import { isSiteLocale, siteLocales, type SiteLocale } from "@/lib/i18n";
 import { getSetting } from "@/lib/settings";
 import { mailLink, whatsappLink, instagramLink } from "@/site/contacts";
+import { SITE_URL, OG_LOCALE, languageAlternates } from "@/site/seo";
 import { GpiNav } from "@/components/gpi/nav";
 import { ChevronPattern, Chevron, GpiMark } from "@/components/gpi/logo";
 import { RequestForm } from "@/components/gpi/request-form";
@@ -16,14 +17,47 @@ const pick = (l: string): SiteLocale => (isSiteLocale(l) ? l : "en");
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = pick((await params).locale);
   const t = siteDict[locale];
+  const title = `GPI — Global Pathway Institute · ${t.h1}`;
+  const image = { url: `${SITE_URL}/og/gpi-${locale}.jpg`, width: 1200, height: 630, alt: `GPI · Global Pathway Institute — ${t.h1}` };
   return {
-    title: { absolute: `GPI · Global Pathway Institute — ${t.h1}` },
+    title: { absolute: title },
     description: t.lead,
-    alternates: {
-      canonical: `/${locale}`,
-      languages: Object.fromEntries(siteLocales.map((l) => [l === "ky" ? "ky-KG" : l, `/${l}`])),
+    alternates: { canonical: `${SITE_URL}/${locale}`, languages: languageAlternates() },
+    openGraph: {
+      type: "website",
+      url: `${SITE_URL}/${locale}`,
+      siteName: "GPI · Global Pathway Institute",
+      title,
+      description: t.lead,
+      locale: OG_LOCALE[locale],
+      alternateLocale: siteLocales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
+      images: [image],
     },
-    openGraph: { title: `GPI — ${t.h1}`, description: t.lead, siteName: "Global Pathway Institute", locale, type: "website" },
+    twitter: { card: "summary_large_image", title, description: t.lead, images: [image.url] },
+    robots: { index: true, follow: true },
+  };
+}
+
+/** schema.org description for search engines: who GPI is and how to reach it. Only confirmed facts. */
+function jsonLd(locale: SiteLocale, contacts: { whatsapp: string; email: string; instagram: string }) {
+  const t = siteDict[locale];
+  const ig = instagramLink(contacts.instagram);
+  return {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    "@id": `${SITE_URL}/#org`,
+    name: "Global Pathway Institute",
+    alternateName: "GPI",
+    url: `${SITE_URL}/${locale}`,
+    logo: `${SITE_URL}/icon-512.png`,
+    image: `${SITE_URL}/og/gpi-${locale}.jpg`,
+    slogan: "Your Future. Beyond Borders.",
+    description: t.lead,
+    address: { "@type": "PostalAddress", addressLocality: "Bishkek", addressCountry: "KG" },
+    ...(contacts.email ? { email: contacts.email } : {}),
+    ...(contacts.whatsapp ? { telephone: contacts.whatsapp.replace(/\s+/g, " ") } : {}),
+    ...(ig ? { sameAs: [ig] } : {}),
+    inLanguage: ["en", "ru", "ky"],
   };
 }
 
@@ -50,6 +84,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   return (
     <div className="gpi flex-1">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(locale, contacts)).replace(/</g, "\\u003c") }} />
       <GpiNav
         locale={locale}
         links={[
