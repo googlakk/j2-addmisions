@@ -21,7 +21,7 @@ export async function generateMetadata({
   const t = siteDict[locale];
   const title = `GPI — Global Pathway Institute · ${t.h1}`;
   const image = {
-    url: `${SITE_URL}/og/gpi-${locale}.jpg`,
+    url: `${SITE_URL}/og/gpi-${locale}.jpg?v=2`,
     width: 1200,
     height: 630,
     alt: `GPI · Global Pathway Institute — ${t.h1}`,
