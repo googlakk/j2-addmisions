@@ -36,7 +36,11 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (first === "mock-pay") return NextResponse.next();
+  if (first === "mock-pay") {
+    const r = NextResponse.next();
+    r.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return r;
+  }
 
   let res: NextResponse;
   if (!SITE_LOCALES.includes(first)) {
@@ -53,6 +57,9 @@ export function proxy(req: NextRequest) {
   } else {
     res = NextResponse.next();
   }
+
+  // Staff and participant pages stay out of search results.
+  if (first === "mock-pay" || PLATFORM.includes(second)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
 
   const utm: Record<string, string> = {};
   for (const k of UTM_KEYS) {

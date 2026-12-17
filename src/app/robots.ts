@@ -7,8 +7,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // Staff and participant areas are not for search engines.
-        disallow: ["/api/", "/mock-pay/", "/*/admin", "/*/login", "/*/cabinet", "/*/profile", "/*/test/", "/*/second-round", "/*/admission-2027"],
+        // Staff and participant pages are crawlable but carry noindex (X-Robots-Tag from the proxy),
+        // so search engines can see that tag and drop them.
+        disallow: ["/api/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

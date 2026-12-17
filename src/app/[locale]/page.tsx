@@ -14,15 +14,25 @@ export const dynamic = "force-dynamic";
 
 const pick = (l: string): SiteLocale => (isSiteLocale(l) ? l : "en");
 
-export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]">): Promise<Metadata> {
   const locale = pick((await params).locale);
   const t = siteDict[locale];
   const title = `GPI — Global Pathway Institute · ${t.h1}`;
-  const image = { url: `${SITE_URL}/og/gpi-${locale}.jpg`, width: 1200, height: 630, alt: `GPI · Global Pathway Institute — ${t.h1}` };
+  const image = {
+    url: `${SITE_URL}/og/gpi-${locale}.jpg`,
+    width: 1200,
+    height: 630,
+    alt: `GPI · Global Pathway Institute — ${t.h1}`,
+  };
   return {
     title: { absolute: title },
     description: t.lead,
-    alternates: { canonical: `${SITE_URL}/${locale}`, languages: languageAlternates() },
+    alternates: {
+      canonical: `${SITE_URL}/${locale}`,
+      languages: languageAlternates(),
+    },
     openGraph: {
       type: "website",
       url: `${SITE_URL}/${locale}`,
@@ -30,40 +40,72 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
       title,
       description: t.lead,
       locale: OG_LOCALE[locale],
-      alternateLocale: siteLocales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
+      alternateLocale: siteLocales
+        .filter((l) => l !== locale)
+        .map((l) => OG_LOCALE[l]),
       images: [image],
     },
-    twitter: { card: "summary_large_image", title, description: t.lead, images: [image.url] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: t.lead,
+      images: [image.url],
+    },
     robots: { index: true, follow: true },
   };
 }
 
 /** schema.org description for search engines: who GPI is and how to reach it. Only confirmed facts. */
-function jsonLd(locale: SiteLocale, contacts: { whatsapp: string; email: string; instagram: string }) {
+function jsonLd(
+  locale: SiteLocale,
+  contacts: { whatsapp: string; email: string; instagram: string },
+) {
   const t = siteDict[locale];
   const ig = instagramLink(contacts.instagram);
-  return {
-    "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    "@id": `${SITE_URL}/#org`,
-    name: "Global Pathway Institute",
-    alternateName: "GPI",
-    url: `${SITE_URL}/${locale}`,
-    logo: `${SITE_URL}/icon-512.png`,
-    image: `${SITE_URL}/og/gpi-${locale}.jpg`,
-    slogan: "Your Future. Beyond Borders.",
-    description: t.lead,
-    address: { "@type": "PostalAddress", addressLocality: "Bishkek", addressCountry: "KG" },
-    ...(contacts.email ? { email: contacts.email } : {}),
-    ...(contacts.whatsapp ? { telephone: contacts.whatsapp.replace(/\s+/g, " ") } : {}),
-    ...(ig ? { sameAs: [ig] } : {}),
-    inLanguage: ["en", "ru", "ky"],
-  };
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "GPI · Global Pathway Institute",
+      url: SITE_URL,
+      inLanguage: ["en", "ru", "ky"],
+      publisher: { "@id": `${SITE_URL}/#org` },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "@id": `${SITE_URL}/#org`,
+      name: "Global Pathway Institute",
+      alternateName: "GPI",
+      url: `${SITE_URL}/${locale}`,
+      logo: `${SITE_URL}/icon-512.png`,
+      image: `${SITE_URL}/og/gpi-${locale}.jpg`,
+      slogan: "Your Future. Beyond Borders.",
+      description: t.lead,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Bishkek",
+        addressCountry: "KG",
+      },
+      ...(contacts.email ? { email: contacts.email } : {}),
+      ...(contacts.whatsapp
+        ? { telephone: contacts.whatsapp.replace(/\s+/g, " ") }
+        : {}),
+      ...(ig ? { sameAs: [ig] } : {}),
+      areaServed: ["Kyrgyzstan", "Central Asia"],
+    },
+  ];
 }
 
 const ArrowUpRight = () => (
   <svg className="arr" viewBox="0 0 14 14" aria-hidden>
-    <path d="M1 13 13 1M4 1h9v9" stroke="currentColor" strokeWidth="2" fill="none" />
+    <path
+      d="M1 13 13 1M4 1h9v9"
+      stroke="currentColor"
+      strokeWidth="2"
+      fill="none"
+    />
   </svg>
 );
 
@@ -77,14 +119,26 @@ const CHIPS = [
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale = pick((await params).locale);
   const t = siteDict[locale];
-  const contacts = await getSetting("site_contacts").catch(() => ({ whatsapp: "", email: "", instagram: "" }));
+  const contacts = await getSetting("site_contacts").catch(() => ({
+    whatsapp: "",
+    email: "",
+    instagram: "",
+  }));
   const wa = whatsappLink(contacts.whatsapp);
   const mail = mailLink(contacts.email);
   const ig = instagramLink(contacts.instagram);
 
   return (
     <div className="gpi flex-1">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(locale, contacts)).replace(/</g, "\\u003c") }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd(locale, contacts)).replace(
+            /</g,
+            "\\u003c",
+          ),
+        }}
+      />
       <GpiNav
         locale={locale}
         links={[
@@ -134,20 +188,55 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                   <stop offset="1" stopColor="#00F2FF" />
                 </linearGradient>
               </defs>
-              <circle cx="250" cy="250" r="230" fill="none" stroke="rgba(255,255,255,.18)" />
-              <circle cx="250" cy="250" r="160" fill="none" stroke="rgba(255,255,255,.12)" />
-              <path d="M20 480 L470 30" stroke="url(#g3)" strokeWidth="2" strokeDasharray="2 8" />
-              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="url(#g2)" transform="translate(-36 -36)" />
-              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="rgba(255,255,255,.16)" transform="translate(-18 -18)" />
-              <path d="M60 270 L180 150 H410 V380 L290 500 V270 Z" fill="url(#g1)" />
+              <circle
+                cx="250"
+                cy="250"
+                r="230"
+                fill="none"
+                stroke="rgba(255,255,255,.18)"
+              />
+              <circle
+                cx="250"
+                cy="250"
+                r="160"
+                fill="none"
+                stroke="rgba(255,255,255,.12)"
+              />
+              <path
+                d="M20 480 L470 30"
+                stroke="url(#g3)"
+                strokeWidth="2"
+                strokeDasharray="2 8"
+              />
+              <path
+                d="M60 270 L180 150 H410 V380 L290 500 V270 Z"
+                fill="url(#g2)"
+                transform="translate(-36 -36)"
+              />
+              <path
+                d="M60 270 L180 150 H410 V380 L290 500 V270 Z"
+                fill="rgba(255,255,255,.16)"
+                transform="translate(-18 -18)"
+              />
+              <path
+                d="M60 270 L180 150 H410 V380 L290 500 V270 Z"
+                fill="url(#g1)"
+              />
             </svg>
             {CHIPS.map((c, i) => (
-              <span key={i} className="chip fl" style={{ ...c.style, animationDelay: c.delay }}>
+              <span
+                key={i}
+                className="chip fl"
+                style={{ ...c.style, animationDelay: c.delay }}
+              >
                 <b />
                 {t.dests[i]}
               </span>
             ))}
-            <span className="chip fl" style={{ left: "12%", bottom: "4%", animationDelay: "-3s" }}>
+            <span
+              className="chip fl"
+              style={{ left: "12%", bottom: "4%", animationDelay: "-3s" }}
+            >
               <b />
               {t.bk}
             </span>
@@ -387,7 +476,9 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               {t.c3}
             </a>
           </div>
-          <p className="legal">© {new Date().getFullYear()} Global Pathway Institute</p>
+          <p className="legal">
+            © {new Date().getFullYear()} Global Pathway Institute
+          </p>
         </div>
       </footer>
     </div>

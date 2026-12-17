@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Every page here is personal (session, timer), so the classic dynamic model is simpler and safer.
   cacheComponents: false,
+  experimental: { globalNotFound: true },
   turbopack: {
     rules: {
       "*.css": {
