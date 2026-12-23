@@ -109,6 +109,14 @@ const ArrowUpRight = () => (
   </svg>
 );
 
+const ARROW = "M60 270 L180 150 H410 V380 L290 500 V270 Z";
+const FLY = [
+  { delay: "0s", s: 1.7, c: "#00F2FF" },
+  { delay: "-0.8s", s: 1.1, c: "#fff" },
+  { delay: "-1.6s", s: 1.4, c: "#9BFBFF" },
+  { delay: "-2.4s", s: 1, c: "#fff" },
+];
+
 const CHIPS = [
   { style: { left: "2%", top: "8%" }, delay: "0s" },
   { style: { right: 0, top: "2%" }, delay: "-2s" },
@@ -218,10 +226,16 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                 fill="rgba(255,255,255,.16)"
                 transform="translate(-18 -18)"
               />
-              <path
-                d="M60 270 L180 150 H410 V380 L290 500 V270 Z"
-                fill="url(#g1)"
-              />
+              {/* Echoes of the arrow launch out towards the top right. */}
+              <path className="echo" d={ARROW} />
+              <path className="echo" d={ARROW} style={{ animationDelay: "-1.6s" }} />
+              <path className="core" d={ARROW} fill="url(#g1)" />
+              {/* Small arrows fly out of the big one along the dotted path. */}
+              {FLY.map((f, i) => (
+                <g key={i} className="fly" style={{ animationDelay: f.delay, ["--s" as string]: f.s }}>
+                  <path d="M-21 3 -8 -10H21V19L8 32V3Z" transform="translate(0 -11)" fill={f.c} />
+                </g>
+              ))}
             </svg>
             {CHIPS.map((c, i) => (
               <span
