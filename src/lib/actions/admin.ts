@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { normalizeKgPhone } from "@/lib/phone";
 import { refundPayment, reconcile } from "@/lib/payments/service";
 import { setSetting } from "@/lib/settings";
+import { TRACKS, type Track } from "@/lib/tracks";
 import type { Role } from "@/lib/auth/session";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -76,6 +77,7 @@ export async function reconcileAction(_: ActionState, form: FormData): Promise<A
   const actor = await guard(loc(form), "payments", "edit");
   const day = new Date(str(form, "day") || Date.now() - 86400_000);
   const issues = await reconcile(day);
+  if (!issues) return { error: "Эта платёжная система не отдаёт реестр. Сверяйте по её кабинету" };
   await audit("payment.reconciled", { actorId: actor.id, meta: { day: day.toISOString().slice(0, 10), issues } });
   return { ok: issues.length ? `Расхождений: ${issues.length}. Подробности в журнале` : "Расхождений нет" };
 }
@@ -104,6 +106,40 @@ export async function saveSaleClose(_: ActionState, form: FormData): Promise<Act
   if (isNaN(+d)) return { error: "Неверная дата" };
   await setSetting("sale_closes_at", d.toISOString());
   await audit("settings.sale_closes_at", { actorId: actor.id, meta: { value: d.toISOString() } });
+  revalidatePath(`/${loc(form)}/admin/settings`);
+  return { ok: "Сохранено" };
+}
+
+/** Admin: price of each admission. Checkouts already opened keep the old price. */
+export async function savePrices(_: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await guard(loc(form), "settings", "edit");
+  const value = Object.fromEntries(TRACKS.map((t) => [t, Number(str(form, t))])) as Record<Track, number>;
+  if (Object.values(value).some((v) => !Number.isInteger(v) || v < 1 || v > 1_000_000)) return { error: "Цена: целое число сомов больше нуля" };
+  await setSetting("prices", value);
+  await audit("settings.prices", { actorId: actor.id, meta: value });
+  revalidatePath(`/${loc(form)}/admin/settings`);
+  return { ok: "Сохранено" };
+}
+
+/** Admin: who writes the essay, its task and limits. */
+export async function saveEssaySettings(_: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await guard(loc(form), "settings", "edit");
+  const limit = (k: string) => (str(form, k) ? Number(str(form, k)) : null);
+  const closes = str(form, "closesAt");
+  const closesAt = closes ? new Date(`${closes}:00+06:00`) : null;
+  const value = {
+    tracks: TRACKS.filter((t) => form.getAll("tracks").includes(t)),
+    task: { ky: str(form, "taskKy").slice(0, 5000), ru: str(form, "taskRu").slice(0, 5000) },
+    minWords: limit("minWords"),
+    maxWords: limit("maxWords"),
+    closesAt: closesAt && !isNaN(+closesAt) ? closesAt.toISOString() : null,
+  };
+  if (closesAt && isNaN(+closesAt)) return { error: "Неверная дата" };
+  if ([value.minWords, value.maxWords].some((n) => n !== null && (!Number.isInteger(n) || n < 1))) return { error: "Число слов: целое, больше нуля" };
+  if (value.minWords && value.maxWords && value.minWords > value.maxWords) return { error: "Минимум слов больше максимума" };
+  if (!value.task.ky !== !value.task.ru) return { error: "Нужно задание на обоих языках" };
+  await setSetting("essay", value);
+  await audit("settings.essay", { actorId: actor.id, meta: value });
   revalidatePath(`/${loc(form)}/admin/settings`);
   return { ok: "Сохранено" };
 }

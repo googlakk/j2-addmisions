@@ -9,7 +9,17 @@ const schema = z.object({
   MOCK_PAYMENT_SECRET: z.string().default("dev-mock-secret-change-me"),
   /** Which SMS provider module is active: console | ... */
   SMS_PROVIDER: z.string().default("console"),
-  /** Price in som */
+  /**
+   * Finik (finik.kg). beta = their test environment, no real money; production = real payments.
+   * Each environment has its own API key. The private key is a PEM, "\n" allowed for one-line .env values.
+   */
+  FINIK_ENV: z.enum(["beta", "production"]).default("beta"),
+  FINIK_API_KEY: z.string().optional(),
+  FINIK_ACCOUNT_ID: z.string().optional(),
+  FINIK_PRIVATE_KEY: z.string().optional(),
+  /** Merchant name on the Finik payment page. */
+  FINIK_MERCHANT_NAME: z.string().default("Global Pathway Institute"),
+  /** College test price in som until an admin sets another one in Settings. */
   PARTICIPATION_PRICE: z.coerce.number().int().default(1000),
   /** Optional: new site requests are posted to this Telegram chat by this bot. */
   TELEGRAM_BOT_TOKEN: z.string().optional(),

@@ -9,6 +9,7 @@ import { redeemFreeCode, startPayment } from "@/lib/payments/service";
 import { startAttempt } from "@/lib/testing/attempts";
 import { isLocale } from "@/lib/i18n";
 import { audit } from "@/lib/audit";
+import { isTrack } from "@/lib/tracks";
 
 const loc = (f: FormData) => {
   const l = String(f.get("locale"));
@@ -64,7 +65,8 @@ export type PayState = { error?: string };
 export async function payAction(_: PayState, form: FormData): Promise<PayState> {
   const locale = loc(form);
   const user = await requireUser(locale);
-  const res = await startPayment(user.id, locale);
+  const track = form.get("track");
+  const res = await startPayment(user.id, locale, isTrack(track) ? track : "college");
   if (!res.ok) return { error: res.reason };
   redirect(res.payUrl);
 }
@@ -74,7 +76,7 @@ export async function freeCodeAction(_: PayState, form: FormData): Promise<PaySt
   const user = await requireUser(locale);
   const res = await redeemFreeCode(user.id, String(form.get("code") ?? ""));
   if (!res.ok) return { error: res.reason };
-  redirect(`/${locale}/cabinet`);
+  redirect(`/${locale}/cabinet/college`);
 }
 
 export type StartState = { error?: string };

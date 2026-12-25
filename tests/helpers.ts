@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export async function resetDb() {
-  await db.execute(sql`truncate answers, attempts, payment_events, payments, free_codes, sessions, audit_log, questions, tests, settings, users, waves restart identity cascade`);
+  await db.execute(sql`truncate essays, answers, attempts, payment_events, payments, free_codes, sessions, audit_log, questions, tests, settings, users, waves restart identity cascade`);
 }
 
 export async function makeUser(over: Partial<typeof schema.users.$inferInsert> = {}) {

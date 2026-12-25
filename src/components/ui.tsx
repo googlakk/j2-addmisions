@@ -17,7 +17,9 @@ export function Button({ variant = "primary", className = "", ...p }: ComponentP
 }
 
 export function Card({ className = "", ...p }: ComponentProps<"div">) {
-  return <div {...p} className={`rounded-[var(--radius-card)] bg-white p-6 ${className}`} />;
+  // Two bg-* classes on one element are resolved by stylesheet order, so add the default only when none is given.
+  const bg = /(^|\s)bg-/.test(className) ? "" : "bg-white";
+  return <div {...p} className={`rounded-[var(--radius-card)] ${bg} p-6 ${className}`} />;
 }
 
 export function Field({ label, error, children, hint }: { label: string; error?: string; hint?: string; children: ReactNode }) {

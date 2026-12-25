@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { freeCodeAction, payAction, startTestAction, type PayState, type StartState } from "@/lib/actions/participant";
 import { Button, inputClass } from "@/components/ui";
+import type { Track } from "@/lib/tracks";
 
 const errText = (map: Record<string, string>, code?: string) => (code ? map[code] ?? code : null);
 
-export function PayButton({ locale, label, errors }: { locale: string; label: string; errors: Record<string, string> }) {
+export function PayButton({ locale, track, label, errors }: { locale: string; track: Track; label: string; errors: Record<string, string> }) {
   const [state, action, pending] = useActionState<PayState, FormData>(payAction, {});
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="track" value={track} />
       <Button variant="accent" disabled={pending} className="min-h-14 w-full text-lg">{label}</Button>
       {state.error && <p className="text-sm font-medium text-bad">{errText(errors, state.error)}</p>}
     </form>

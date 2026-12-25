@@ -9,6 +9,8 @@ export interface CheckoutRequest {
   description: string;
   phone: string;
   email?: string | null;
+  /** Language of the payment page. */
+  locale: "ky" | "ru";
   returnUrl: string;
   webhookUrl: string;
   expiresAt: Date;
@@ -49,11 +51,15 @@ export class InvalidSignatureError extends Error {
 export interface PaymentProvider {
   id: string;
   createCheckout(req: CheckoutRequest): Promise<CheckoutResult>;
-  /** Must verify the signature and throw InvalidSignatureError if it does not match. */
-  parseWebhook(rawBody: string, headers: Headers): Promise<WebhookEvent>;
-  refund(providerPaymentId: string, amount: number, reason: string): Promise<void>;
-  /** Daily registry for reconciliation. */
-  fetchRegistry(day: Date): Promise<RegistryRow[]>;
+  /**
+   * Must verify the signature and throw InvalidSignatureError if it does not match.
+   * null = genuine, but not a final result: acknowledge and change nothing.
+   */
+  parseWebhook(rawBody: string, headers: Headers): Promise<WebhookEvent | null>;
+  /** Missing = no refund API: finance returns the money in the provider's own cabinet, we only record it. */
+  refund?(providerPaymentId: string, amount: number, reason: string): Promise<void>;
+  /** Daily registry for reconciliation. Missing = the provider has no registry API. */
+  fetchRegistry?(day: Date): Promise<RegistryRow[]>;
   /** What the webhook endpoint answers on success, if the provider expects a specific body. */
   webhookAck?(): Response;
 }

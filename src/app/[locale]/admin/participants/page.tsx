@@ -5,6 +5,7 @@ import { guard } from "@/lib/admin/guard";
 import { goSearch } from "@/lib/actions/admin";
 import { normalizeKgPhone } from "@/lib/phone";
 import { PageTitle, Panel, Table, fmtDate } from "@/components/admin-ui";
+import { TRACK_LABEL, type Track } from "@/lib/tracks";
 import { inputClass } from "@/components/ui";
 
 export default async function Participants({ params, searchParams }: PageProps<"/[locale]/admin/participants">) {
@@ -15,7 +16,7 @@ export default async function Participants({ params, searchParams }: PageProps<"
   const rows = await db
     .select({
       u: schema.users,
-      paid: sql<boolean>`exists(select 1 from payments p where p.user_id = ${schema.users.id} and p.status = 'paid')`,
+      paid: sql<Track[]>`array(select p.track::text from payments p where p.user_id = ${schema.users.id} and p.status = 'paid' order by p.track)`,
     })
     .from(schema.users)
     .where(
@@ -43,7 +44,7 @@ export default async function Participants({ params, searchParams }: PageProps<"
               <td className="whitespace-nowrap tabular-nums">{u.phone}</td>
               <td>{u.region ?? "—"}</td>
               <td>{u.grade ?? "—"}</td>
-              <td>{paid ? <span className="font-semibold text-ok">оплачено</span> : <span className="text-muted">нет</span>}</td>
+              <td>{paid.length ? <span className="font-semibold text-ok">{paid.map((t) => TRACK_LABEL[t]).join(", ")}</span> : <span className="text-muted">нет</span>}</td>
               <td className="whitespace-nowrap">{fmtDate(u.createdAt)}</td>
             </tr>
           ))}
