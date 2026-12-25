@@ -7,6 +7,7 @@ import { updateParticipant } from "@/lib/actions/admin";
 import { REGIONS } from "@/lib/regions";
 import { ActionForm } from "@/components/action-form";
 import { PageTitle, Panel, Table, fmtDate } from "@/components/admin-ui";
+import { TRACK_LABEL } from "@/lib/tracks";
 import { Field, inputClass } from "@/components/ui";
 
 export default async function ParticipantPage({ params }: PageProps<"/[locale]/admin/participants/[id]">) {
@@ -51,8 +52,8 @@ export default async function ParticipantPage({ params }: PageProps<"/[locale]/a
         </Panel>
         <div className="grid content-start gap-4">
           <Panel title="Оплаты">
-            <Table head={["Статус", "Сумма", "Провайдер", "Создан"]}>
-              {payments.map((p) => <tr key={p.id}><td className="font-semibold">{p.status}</td><td className="tabular-nums">{p.amount}</td><td>{p.provider}{p.freeCode ? ` · ${p.freeCode}` : ""}</td><td className="whitespace-nowrap">{fmtDate(p.createdAt)}</td></tr>)}
+            <Table head={["Направление", "Статус", "Сумма", "Провайдер", "Создан"]}>
+              {payments.map((p) => <tr key={p.id}><td>{TRACK_LABEL[p.track]}</td><td className="font-semibold">{p.status}</td><td className="tabular-nums">{p.amount}</td><td>{p.provider}{p.freeCode ? ` · ${p.freeCode}` : ""}</td><td className="whitespace-nowrap">{fmtDate(p.createdAt)}</td></tr>)}
             </Table>
           </Panel>
           <Panel title="Попытки теста">

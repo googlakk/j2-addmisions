@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getDict } from "@/lib/i18n";
+import { fmt, getDict } from "@/lib/i18n";
+import { getSetting } from "@/lib/settings";
 import { SiteHeader } from "@/components/site-header";
 import { buttonClass } from "@/components/ui";
 import { Countdown } from "@/components/countdown";
@@ -14,6 +15,7 @@ const TEST_START = "2027-02-21T09:00:00+06:00";
 export default async function Landing({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   const t = getDict(locale);
+  const price = (await getSetting("prices")).college;
   return (
     <main className="flex-1">
       <section className="relative overflow-hidden bg-blue text-white">
@@ -28,7 +30,7 @@ export default async function Landing({ params }: PageProps<"/[locale]">) {
             <h1 className="text-[clamp(48px,8vw,96px)] font-extrabold leading-[0.95] tracking-[-0.05em] [text-wrap:balance]">
               {t.landing.title}
             </h1>
-            <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-white/90">{t.landing.lead}</p>
+            <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-white/90">{fmt(t.landing.lead, { price })}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={`/${locale}/login`} className={buttonClass("light", "min-h-14 px-8 text-lg")}>
                 {t.landing.cta} →
@@ -45,7 +47,7 @@ export default async function Landing({ params }: PageProps<"/[locale]">) {
             </div>
             <div className="mt-5 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
               <div className="rounded-2xl bg-blue-soft px-2 py-3">21.02</div>
-              <div className="rounded-2xl bg-orange-soft px-2 py-3 text-orange">1000 {t.common.som}</div>
+              <div className="rounded-2xl bg-orange-soft px-2 py-3 text-orange">{price} {t.common.som}</div>
               <div className="rounded-2xl bg-blue-soft px-2 py-3">KG · RU</div>
             </div>
           </div>
@@ -63,7 +65,7 @@ export default async function Landing({ params }: PageProps<"/[locale]">) {
             <li key={s.t} className="relative">
               <div className={`h-6 w-6 rounded-full border-4 border-white ${i === 0 ? "bg-blue ring-2 ring-blue" : i === 1 ? "bg-orange ring-2 ring-orange" : "bg-white ring-2 ring-line"}`} />
               <div className="mt-6 text-sm font-bold text-orange">{s.when}</div>
-              <div className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">{s.t}</div>
+              <div className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">{fmt(s.t, { price })}</div>
               <p className="mt-2 text-base leading-relaxed text-muted">{s.d}</p>
             </li>
           ))}

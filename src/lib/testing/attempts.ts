@@ -33,7 +33,7 @@ export async function startAttempt(userId: string, kind: "main" | "practice", la
   if (!test) return { ok: false, reason: "no_test" };
 
   if (kind === "main") {
-    const { paid } = await getPaymentState(userId);
+    const { paid } = await getPaymentState(userId, "college");
     if (!paid) return { ok: false, reason: "not_paid" };
     const wave = await ensureWave(userId);
     if (!wave) return { ok: false, reason: "no_wave" };

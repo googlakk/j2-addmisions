@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { env, isProd } from "@/lib/env";
 import { buildMockWebhook, MOCK_SIGNATURE_HEADER } from "@/lib/payments/providers/mock";
+import { TRACK_LABEL } from "@/lib/tracks";
 import { handleWebhook } from "@/lib/payments/service";
 
 /**
@@ -31,7 +32,7 @@ export default async function MockPay({ params, searchParams }: PageProps<"/mock
       <div className="w-full max-w-[380px] rounded-3xl bg-white p-7 shadow-sm">
         <div className="text-xs font-bold uppercase tracking-wide text-orange">Sandbox</div>
         <h1 className="mt-2 text-2xl font-extrabold">Тестовая оплата</h1>
-        <p className="mt-1 text-muted">J2: участие в онлайн-тесте</p>
+        <p className="mt-1 text-muted">{TRACK_LABEL[payment.track]}</p>
         <div className="mt-6 text-4xl font-extrabold tabular-nums">{payment.amount} сом</div>
         <p className="mt-1 text-sm text-muted">Статус: {payment.status}</p>
         <form action={settle} className="mt-8 grid gap-3">

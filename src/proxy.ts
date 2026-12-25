@@ -4,9 +4,9 @@ import { LOCALE_COOKIE, UTM_COOKIE } from "@/lib/cookies";
 /** Public GPI site languages. */
 const SITE_LOCALES = ["en", "ru", "ky"];
 /** Sections of the participant platform, which has no English yet. */
-const PLATFORM = ["login", "cabinet", "profile", "test", "admin", "second-round", "admission-2027"];
+const PLATFORM = ["login", "cabinet", "profile", "test", "essay", "admin", "second-round", "admission-2027"];
 /** Participant-only sections, closed while PLATFORM_PUBLIC=false. */
-const PARTICIPANT = ["cabinet", "profile", "test", "second-round", "admission-2027"];
+const PARTICIPANT = ["cabinet", "profile", "test", "essay", "second-round", "admission-2027"];
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "promo"];
 
 /** First supported language in the browser's Accept-Language list, English if none. */

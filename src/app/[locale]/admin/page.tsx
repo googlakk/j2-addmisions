@@ -17,7 +17,8 @@ export default async function Dashboard({ params }: PageProps<"/[locale]/admin">
   await guard(locale, "dashboard");
   const { totals, bySource, byRegion, byDay } = await dashboardStats();
   const goal = 15000;
-  const conv = totals.registered ? Math.round((totals.paid / totals.registered) * 100) : 0;
+  const payers = byRegion.reduce((n, r) => n + r.paid, 0);
+  const conv = totals.registered ? Math.round((payers / totals.registered) * 100) : 0;
   const regionName = (id: string) => REGIONS.find((r) => r.id === id)?.ru ?? id;
   const maxDay = Math.max(1, ...byDay.map((d) => d.registered));
 
@@ -25,7 +26,8 @@ export default async function Dashboard({ params }: PageProps<"/[locale]/admin">
     <div className="grid gap-4">
       <PageTitle aside={<AutoRefresh />}>Набор 2027</PageTitle>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
-        <Stat accent label="Оплатили" value={totals.paid.toLocaleString("ru-RU")} sub={`цель ${goal.toLocaleString("ru-RU")} · ${Math.round((totals.paid / goal) * 100)}%`} />
+        <Stat accent label="Оплатили тест в колледж" value={totals.paid.toLocaleString("ru-RU")} sub={`цель ${goal.toLocaleString("ru-RU")} · ${Math.round((totals.paid / goal) * 100)}%`} />
+        <Stat label="Оплатили зарубеж" value={totals.abroad.toLocaleString("ru-RU")} />
         <Stat label="Регистраций" value={totals.registered.toLocaleString("ru-RU")} sub={`анкет заполнено ${totals.profiles}`} />
         <Stat label="Конверсия в оплату" value={`${conv}%`} />
         <Stat label="Выручка, сом" value={totals.revenue.toLocaleString("ru-RU")} sub={`бесплатных кодов ${totals.free}`} />

@@ -32,6 +32,7 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "expired",
   "refunded",
 ]);
+export const trackEnum = pgEnum("admission_track", ["college", "abroad"]);
 export const questionTypeEnum = pgEnum("question_type", [
   "single",
   "multi",
@@ -116,6 +117,8 @@ export const payments = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id),
+    /** Which admission the payment is for: each has its own price and access. */
+    track: trackEnum("track").notNull().default("college"),
     provider: text("provider").notNull(),
     providerPaymentId: text("provider_payment_id"),
     /** amount in som (integer) */
@@ -134,9 +137,9 @@ export const payments = pgTable(
   (t) => [
     index("payments_user_idx").on(t.userId),
     uniqueIndex("payments_provider_pid_uq").on(t.provider, t.providerPaymentId),
-    // At most one successful payment per participant.
+    // At most one successful payment per participant and admission track.
     uniqueIndex("payments_one_paid_uq")
-      .on(t.userId)
+      .on(t.userId, t.track)
       .where(sql`${t.status} = 'paid'`),
   ],
 );
@@ -285,6 +288,29 @@ export const answers = pgTable(
     points: integer("points"),
   },
   (t) => [primaryKey({ columns: [t.attemptId, t.questionId] })],
+);
+
+export const essayStatusEnum = pgEnum("essay_status", ["draft", "submitted"]);
+
+/** One essay per participant and track. The draft is saved while writing; a submitted essay is final. */
+export const essays = pgTable(
+  "essays",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    track: trackEnum("track").notNull(),
+    status: essayStatusEnum("status").notNull().default("draft"),
+    content: text("content").notNull().default(""),
+    wordCount: integer("word_count").notNull().default(0),
+    /** The task as it was when the essay was submitted: later edits do not rewrite history. */
+    task: jsonb("task").$type<LocalizedText>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("essays_user_track_uq").on(t.userId, t.track), index("essays_status_idx").on(t.status, t.submittedAt)],
 );
 
 export const auditLog = pgTable(

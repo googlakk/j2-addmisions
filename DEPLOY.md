@@ -19,6 +19,22 @@ Secrets live only in `~/projects/gpi/app/.env` (mode 600). Template: `.env.serve
 only the public site, login and admin are open. Until a real SMS provider is connected,
 the staff login code is printed in the app log: `docker compose -p gpi -f compose.server.yaml logs app | grep sms`.
 
+## Payments: Finik
+
+1. Generate the key pair on the server and send Finik only the public key:
+
+```sh
+openssl genrsa -out finik_private.pem 2048 && openssl rsa -in finik_private.pem -pubout -out finik_public.pem
+awk '{printf "%s\\n", $0}' finik_private.pem   # one-line value for FINIK_PRIVATE_KEY in .env, in double quotes
+```
+
+2. Finik gives an API key and an account id for `beta` (test, no real money) and another key for `production`.
+3. In `.env`: `PAYMENT_PROVIDER=finik`, `FINIK_ENV=beta`, `FINIK_API_KEY`, `FINIK_ACCOUNT_ID`, `FINIK_PRIVATE_KEY`. Test one payment, then switch to `production` with its key.
+
+`APP_URL` must be exactly the public address: Finik signs its notification to `<APP_URL>/api/payments/webhook/finik` together with the host.
+Finik documents no refund or registry API: finance returns money in Finik's cabinet and records it in the admin.
+Prices are set in the admin, Settings.
+
 ## Update
 
 From the Mac, in the repository, on the branch that is deployed (normally `main`):

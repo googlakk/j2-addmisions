@@ -1,23 +1,26 @@
 import { asc, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { guard } from "@/lib/admin/guard";
-import { saveSaleClose, saveSiteContacts, saveWave, setStaffRole } from "@/lib/actions/admin";
+import { saveEssaySettings, savePrices, saveSaleClose, saveSiteContacts, saveWave, setStaffRole } from "@/lib/actions/admin";
 import { getSetting } from "@/lib/settings";
 import { ROLE_LABEL } from "@/lib/admin/access";
 import { ActionForm } from "@/components/action-form";
 import { PageTitle, Panel, Table, fmtDate } from "@/components/admin-ui";
-import { inputClass } from "@/components/ui";
+import { TRACK_LABEL, TRACKS } from "@/lib/tracks";
+import { Field, inputClass } from "@/components/ui";
 
 const local = (d: Date) => new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 16);
 
 export default async function Settings({ params }: PageProps<"/[locale]/admin/settings">) {
   const { locale } = await params;
   await guard(locale, "settings");
-  const [waves, staff, saleCloses, contacts] = await Promise.all([
+  const [waves, staff, saleCloses, contacts, prices, essay] = await Promise.all([
     db.select({ w: schema.waves, taken: sql<number>`(select count(*)::int from users u where u.wave_id = ${schema.waves.id})` }).from(schema.waves).orderBy(asc(schema.waves.opensAt)),
     db.query.users.findMany({ where: ne(schema.users.role, "participant"), orderBy: asc(schema.users.role) }),
     getSetting("sale_closes_at"),
     getSetting("site_contacts"),
+    getSetting("prices"),
+    getSetting("essay"),
   ]);
   return (
     <div className="grid gap-4">
@@ -30,7 +33,27 @@ export default async function Settings({ params }: PageProps<"/[locale]/admin/se
           <input name="instagram" defaultValue={contacts.instagram} placeholder="Instagram: @gpi…" className={inputClass} aria-label="Instagram" />
         </ActionForm>
       </Panel>
-      <Panel title="Закрытие продажи (время Бишкека)">
+      <Panel title="Цены, сом">
+        <p className="mb-3 text-sm text-muted">Новая цена действует для новых оплат. Уже открытая страница оплаты живёт до 30 минут со старой ценой.</p>
+        <ActionForm action={savePrices} locale={locale} submit="Сохранить" className="grid gap-3 sm:grid-cols-2">
+          {TRACKS.map((t) => <Field key={t} label={TRACK_LABEL[t]}><input name={t} type="number" min={1} step={1} required defaultValue={prices[t]} className={inputClass} /></Field>)}
+        </ActionForm>
+      </Panel>
+      <Panel title="Эссе">
+        <p className="mb-3 text-sm text-muted">Эссе открывается участнику после оплаты своего направления. Пока задание пустое, писать нельзя.</p>
+        <ActionForm action={saveEssaySettings} locale={locale} submit="Сохранить" className="grid gap-3 sm:grid-cols-3">
+          <fieldset className="flex flex-wrap gap-5 sm:col-span-3">
+            <legend className="mb-2 text-sm font-semibold">Кто пишет эссе</legend>
+            {TRACKS.map((t) => <label key={t} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="tracks" value={t} defaultChecked={essay.tracks.includes(t)} className="h-5 w-5 accent-blue" />{TRACK_LABEL[t]}</label>)}
+          </fieldset>
+          <div className="sm:col-span-3"><Field label="Задание на кыргызском"><textarea name="taskKy" rows={4} defaultValue={essay.task.ky} className={`${inputClass} py-3`} /></Field></div>
+          <div className="sm:col-span-3"><Field label="Задание на русском"><textarea name="taskRu" rows={4} defaultValue={essay.task.ru} className={`${inputClass} py-3`} /></Field></div>
+          <Field label="Минимум слов"><input name="minWords" type="number" min={1} defaultValue={essay.minWords ?? ""} placeholder="без минимума" className={inputClass} /></Field>
+          <Field label="Максимум слов"><input name="maxWords" type="number" min={1} defaultValue={essay.maxWords ?? ""} placeholder="без максимума" className={inputClass} /></Field>
+          <Field label="Приём до (время Бишкека)"><input name="closesAt" type="datetime-local" defaultValue={essay.closesAt ? local(new Date(essay.closesAt)) : ""} className={inputClass} /></Field>
+        </ActionForm>
+      </Panel>
+      <Panel title="Закрытие продажи теста в колледж (время Бишкека)">
         <ActionForm action={saveSaleClose} locale={locale} submit="Сохранить" className="flex flex-wrap gap-3">
           <input type="datetime-local" name="saleClosesAt" defaultValue={local(new Date(saleCloses))} className={`${inputClass} w-auto`} />
         </ActionForm>

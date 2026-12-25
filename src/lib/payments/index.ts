@@ -2,13 +2,15 @@ import "server-only";
 import { env } from "@/lib/env";
 import type { PaymentProvider } from "./types";
 import { mockProvider } from "./providers/mock";
+import { finikProvider } from "./providers/finik";
 
 /**
- * Registry of payment adapters. To connect FreedomPay, Finik or Mbank, add
+ * Registry of payment adapters. To connect FreedomPay or Mbank, add
  * providers/<name>.ts implementing PaymentProvider and list it here.
  */
 const providers: Record<string, PaymentProvider> = {
   [mockProvider.id]: mockProvider,
+  [finikProvider.id]: finikProvider,
 };
 
 export function getProvider(id: string): PaymentProvider | undefined {

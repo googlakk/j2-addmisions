@@ -4,6 +4,8 @@ import { db, schema } from "@/db";
 import { guard } from "@/lib/admin/guard";
 import { canEdit } from "@/lib/admin/access";
 import { createFreeCode, reconcileAction, refundAction } from "@/lib/actions/admin";
+import { getProvider } from "@/lib/payments";
+import { TRACK_LABEL } from "@/lib/tracks";
 import { ActionForm } from "@/components/action-form";
 import { PageTitle, Panel, Stat, Table, fmtDate } from "@/components/admin-ui";
 import { inputClass } from "@/components/ui";
@@ -48,10 +50,11 @@ export default async function Payments({ params, searchParams }: PageProps<"/[lo
         {STATUSES.map((s) => <Link key={s} href={`/${locale}/admin/payments?status=${s}`} className={`rounded-full px-4 py-2 ${status === s ? "bg-ink text-white" : "bg-white"}`}>{s}</Link>)}
       </div>
       <Panel>
-        <Table head={["Участник", "Статус", "Сумма", "Провайдер", "Создан", "Оплачен", finance ? "Возврат" : ""]}>
+        <Table head={["Участник", "Направление", "Статус", "Сумма", "Провайдер", "Создан", "Оплачен", finance ? "Возврат" : ""]}>
           {rows.map(({ p, name, phone }) => (
             <tr key={p.id}>
               <td><div className="font-semibold">{name ?? "—"}</div><div className="text-muted tabular-nums">{phone}</div></td>
+              <td>{TRACK_LABEL[p.track]}</td>
               <td className="font-semibold">{p.status}{p.failedReason ? <div className="text-xs font-normal text-muted">{p.failedReason}</div> : null}{p.refundReason ? <div className="text-xs font-normal text-muted">{p.refundReason}</div> : null}</td>
               <td className="tabular-nums">{p.amount}</td>
               <td>{p.provider}{p.freeCode ? ` · ${p.freeCode}` : ""}</td>
@@ -59,7 +62,7 @@ export default async function Payments({ params, searchParams }: PageProps<"/[lo
               <td className="whitespace-nowrap">{fmtDate(p.paidAt)}</td>
               <td>
                 {finance && p.status === "paid" && p.amount > 0 && (
-                  <ActionForm action={refundAction} locale={locale} submit="Вернуть" className="flex flex-wrap items-center gap-2" confirmText="Провести возврат 1000 сом? Действие необратимо.">
+                  <ActionForm action={refundAction} locale={locale} submit={getProvider(p.provider)?.refund ? "Вернуть" : "Отметить возврат"} className="flex flex-wrap items-center gap-2" confirmText={getProvider(p.provider)?.refund ? `Провести возврат ${p.amount} сом? Действие необратимо.` : `Сайт не может вернуть деньги сам: сначала верните ${p.amount} сом в кабинете ${p.provider}. Деньги уже возвращены?`}>
                     <input type="hidden" name="paymentId" value={p.id} />
                     <input name="reason" required placeholder="Причина" className="min-h-11 w-40 rounded-xl border border-line px-3" />
                   </ActionForm>
@@ -70,7 +73,7 @@ export default async function Payments({ params, searchParams }: PageProps<"/[lo
         </Table>
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Коды бесплатного участия">
+        <Panel title="Коды бесплатного участия (тест в колледж)">
           {finance && (
             <ActionForm action={createFreeCode} locale={locale} submit="Создать код" className="mb-5 grid gap-3 sm:grid-cols-3">
               <input name="code" placeholder="GRANT-2027" className={inputClass} />
@@ -84,7 +87,7 @@ export default async function Payments({ params, searchParams }: PageProps<"/[lo
         </Panel>
         {finance && (
           <Panel title="Сверка с реестром платёжной системы">
-            <p className="mb-4 text-sm text-muted">Автоматически раз в сутки. Здесь можно запустить вручную за выбранный день.</p>
+            <p className="mb-4 text-sm text-muted">Запускается вручную за выбранный день.</p>
             <ActionForm action={reconcileAction} locale={locale} submit="Сверить" className="flex flex-wrap gap-3">
               <input type="date" name="day" className={`${inputClass} w-auto`} />
             </ActionForm>
